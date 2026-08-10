@@ -1,78 +1,61 @@
 """
 appointment_tool.py
 
-Hospital appointment operations via SQLite.
+Hospital appointment operations via Render Health API.
 """
 
-import sqlite3
-from datetime import datetime, timedelta
-
-from database.init_db import get_db_path
+from tools.health_api import HealthAPI
 
 
 class AppointmentTool:
 
     def __init__(self):
-        self.db = get_db_path()
-
-    def _connect(self):
-        return sqlite3.connect(self.db)
+        # Render API
+        self.api = HealthAPI()
 
     # ==========================================
     # Book Appointment
     # ==========================================
 
-    def book(self, citizen, hospital, department="General Clinic"):
+    def book(
+        self,
+        citizen,
+        hospital,
+        department="General Clinic"
+    ):
+
         try:
-            conn = self._connect()
-            cursor = conn.cursor()
 
-            appointment_datetime = datetime.now() + timedelta(days=3)
-            appointment_date = appointment_datetime.strftime("%Y-%m-%d")
-            appointment_time = "10:00 AM"
-
-            cursor.execute(
-                """
-                INSERT INTO appointments(
-                    civil_id,
-                    hospital,
-                    department,
-                    appointment_date,
-                    appointment_time,
-                    status
-                )
-                VALUES(?,?,?,?,?,?)
-                """,
-                (
-                    citizen["civil_id"],
-                    hospital,
-                    department,
-                    appointment_date,
-                    appointment_time,
-                    "Booked",
-                ),
+            result = self.api.book_appointment(
+                civil_id=citizen["civil_id"],
+                hospital=hospital,
+                department=department
             )
 
-            appointment_id = cursor.lastrowid
-            conn.commit()
-            conn.close()
+            if not result.get("success"):
 
-            return {
-                "success": True,
-                "appointment_id": appointment_id,
-                "citizen_name": citizen["full_name"],
-                "civil_id": citizen["civil_id"],
-                "hospital": hospital,
-                "department": department,
-                "date": appointment_date,
-                "time": appointment_time,
-                "status": "Booked",
-            }
+                return {
+                    "success": False,
+                    "message": result.get(
+                        "message",
+                        "Unable to book appointment."
+                    )
+                }
+
+            # Add citizen name locally because
+            # Render API does not return it.
+            result["citizen_name"] = citizen.get(
+                "full_name",
+                ""
+            )
+
+            return result
 
         except Exception as e:
+
             return {
                 "success": False,
-                "message": f"Unable to book appointment: {e}",
+                "message": f"Unable to book appointment: {e}"
             }
 
     # ==========================================
@@ -80,258 +63,204 @@ class AppointmentTool:
     # ==========================================
 
     def get_appointments(self, civil_id):
-        try:
-            conn = self._connect()
-            cursor = conn.cursor()
 
-            cursor.execute(
-                """
-                SELECT
-                    appointment_id,
-                    hospital,
-                    department,
-                    appointment_date,
-                    appointment_time,
-                    status
-                FROM appointments
-                WHERE civil_id = ?
-                ORDER BY appointment_date
-                """,
-                (civil_id,),
+        try:
+
+            appointments = self.api.get_appointments(
+                civil_id
             )
 
-            rows = cursor.fetchall()
-            conn.close()
-
-            appointments = []
-            for row in rows:
-                appointments.append(
-                    {
-                        "appointment_id": row[0],
-                        "hospital": row[1],
-                        "department": row[2],
-                        "date": row[3],
-                        "time": row[4],
-                        "status": row[5],
-                    }
-                )
+            # HealthAPI returns [] if request fails
+            if not isinstance(appointments, list):
+                return []
 
             return appointments
 
         except Exception:
+
             return []
 
     # ==========================================
     # Cancel Appointment
     # ==========================================
 
-    def cancel(self, appointment_id, civil_id):
-        try:
-            conn = self._connect()
-            cursor = conn.cursor()
+    def cancel(
+        self,
+        appointment_id,
+        civil_id
+    ):
 
-            cursor.execute(
-                """
-                UPDATE appointments
-                SET status = 'Cancelled'
-                WHERE appointment_id = ?
-                AND civil_id = ?
-                AND status != 'Cancelled'
-                """,
-                (appointment_id, civil_id),
+        try:
+
+            result = self.api.cancel_appointment(
+                appointment_id=appointment_id,
+                civil_id=civil_id
             )
 
-            conn.commit()
+            if not result.get("success"):
 
-            if cursor.rowcount == 0:
-                conn.close()
                 return {
                     "success": False,
-                    "message": "Appointment not found.",
+                    "message": result.get(
+                        "message",
+                        "Unable to cancel appointment."
+                    )
                 }
 
-            conn.close()
-            return {
-                "success": True,
-                "appointment_id": appointment_id,
-                "status": "Cancelled",
-            }
+            return result
 
         except Exception as e:
+
             return {
                 "success": False,
-                "message": f"Unable to cancel appointment: {e}",
+                "message": f"Unable to cancel appointment: {e}"
             }
 
     # ==========================================
     # Reschedule / Change Request
     # ==========================================
 
-    def request_change(self, appointment_id, civil_id, request_type="CHANGE"):
+    def request_change(
+        self,
+        appointment_id,
+        civil_id,
+        request_type="CHANGE"
+    ):
+
         try:
-            conn = self._connect()
-            cursor = conn.cursor()
 
-            cursor.execute(
-                """
-                SELECT appointment_id, status
-                FROM appointments
-                WHERE appointment_id = ?
-                AND civil_id = ?
-                """,
-                (appointment_id, civil_id),
-            )
-            appointment = cursor.fetchone()
-
-            if not appointment:
-                conn.close()
-                return {
-                    "success": False,
-                    "message": "Appointment not found.",
-                }
-
-            if appointment[1] == "Cancelled":
-                conn.close()
-                return {
-                    "success": False,
-                    "message": "Cancelled appointments cannot be rescheduled.",
-                }
-
-            cursor.execute(
-                """
-                SELECT request_id
-                FROM appointment_requests
-                WHERE appointment_id = ?
-                AND civil_id = ?
-                AND status = 'Pending'
-                LIMIT 1
-                """,
-                (appointment_id, civil_id),
-            )
-            existing_request = cursor.fetchone()
-
-            if existing_request:
-                conn.close()
-                return {
-                    "success": False,
-                    "message": "A change request is already pending.",
-                    "request_id": existing_request[0],
-                }
-
-            request_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-            cursor.execute(
-                """
-                INSERT INTO appointment_requests (
-                    appointment_id,
-                    civil_id,
-                    request_type,
-                    request_date,
-                    status,
-                    notes
-                )
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    appointment_id,
-                    civil_id,
-                    request_type,
-                    request_date,
-                    "Pending",
-                    "Appointment change requested by citizen.",
-                ),
+            result = self.api.change_appointment(
+                appointment_id=appointment_id,
+                civil_id=civil_id
             )
 
-            request_id = cursor.lastrowid
-            conn.commit()
-            conn.close()
+            if not result.get("success"):
 
-            return {
-                "success": True,
-                "message": "Appointment change request submitted successfully.",
-                "request_id": request_id,
-                "appointment_id": appointment_id,
-                "status": "Pending",
-            }
+                return {
+                    "success": False,
+                    "message": result.get(
+                        "message",
+                        "Unable to submit appointment change request."
+                    )
+                }
+
+            return result
 
         except Exception as e:
+
             return {
                 "success": False,
-                "message": f"Unable to submit change request: {e}",
+                "message": (
+                    "Unable to submit appointment change request: "
+                    f"{e}"
+                )
             }
 
-    def reschedule(self, appointment_id, civil_id):
-        return self.request_change(appointment_id, civil_id)
+    # ==========================================
+    # Reschedule
+    # ==========================================
+
+    def reschedule(
+        self,
+        appointment_id,
+        civil_id
+    ):
+
+        return self.request_change(
+            appointment_id,
+            civil_id
+        )
 
     # ==========================================
-    # Change Request Status
+    # Get Pending Requests
+    # Ministry
+    # ==========================================
+
+    def get_requests(self):
+
+        try:
+
+            result = self.api.get_requests()
+
+            if not isinstance(result, list):
+                return []
+
+            return result
+
+        except Exception:
+
+            return []
+
+    # ==========================================
+    # Approve Request
+    # Ministry
+    # ==========================================
+
+    def approve(
+        self,
+        request_id,
+        new_date,
+        new_time
+    ):
+
+        try:
+
+            # The Render API requires the new date/time
+            # as query parameters.
+            result = self.api.approve(
+                request_id,
+                new_date=new_date,
+                new_time=new_time
+            )
+
+            return result
+
+        except Exception as e:
+
+            return {
+                "success": False,
+                "message": (
+                    f"Unable to approve appointment request: {e}"
+                )
+            }
+
+    # ==========================================
+    # Check Change Request Status
     # ==========================================
 
     def check_status(self, civil_id):
+
         try:
-            conn = self._connect()
-            cursor = conn.cursor()
 
-            cursor.execute(
-                """
-                SELECT request_id, appointment_id, status
-                FROM appointment_requests
-                WHERE civil_id = ?
-                ORDER BY request_id DESC
-                LIMIT 1
-                """,
-                (civil_id,),
+            result = self.api.check_status(
+                civil_id
             )
-            row = cursor.fetchone()
-            conn.close()
 
-            if not row:
-                return {"success": False}
-
-            return {
-                "success": True,
-                "request_id": row[0],
-                "appointment_id": row[1],
-                "status": row[2],
-            }
+            return result
 
         except Exception:
-            return {"success": False}
+
+            return {
+                "success": False
+            }
 
     # ==========================================
-    # Clear Request Status
+    # Clear Notification / Request Status
     # ==========================================
 
     def clear_status(self, request_id):
-        try:
-            conn = self._connect()
-            cursor = conn.cursor()
 
-            cursor.execute(
-                """
-                DELETE FROM appointment_requests
-                WHERE request_id = ?
-                """,
-                (request_id,),
+        try:
+
+            result = self.api.clear_status(
+                request_id
             )
 
-            deleted = cursor.rowcount
-            conn.commit()
-            conn.close()
-
-            if deleted == 0:
-                return {
-                    "success": False,
-                    "message": "Request not found.",
-                }
-
-            return {
-                "success": True,
-                "message": "Request status cleared.",
-            }
+            return result
 
         except Exception as e:
+
             return {
                 "success": False,
-                "message": f"Unable to clear request status: {e}",
+                "message": str(e)
             }

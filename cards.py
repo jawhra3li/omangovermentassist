@@ -1,5 +1,4 @@
 
-
 import streamlit as st
 from ui.actions import action_buttons
 
@@ -8,7 +7,7 @@ from ui.actions import action_buttons
 # Appointment Card
 # =====================================================
 
-def appointment_card(appt):
+def appointment_card(appt, key_prefix=""):
 
     status = appt.get("status", "")
 
@@ -33,7 +32,8 @@ def appointment_card(appt):
 
         action_buttons(
             action_type="appointment",
-            item_id=appt["appointment_id"]
+            item_id=appt["appointment_id"],
+            key_prefix=key_prefix
         )
 
 

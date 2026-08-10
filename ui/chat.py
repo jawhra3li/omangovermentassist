@@ -292,7 +292,7 @@ def render_guest_chat():
     )
 
     st.caption(
-        t("guest_mode_description")
+        t('guest_mode_description')
     )
 
     # =====================================================
@@ -307,7 +307,9 @@ def render_guest_chat():
     # Display Previous Messages
     # =====================================================
 
-    for msg in st.session_state.messages:
+    for message_index, msg in enumerate(
+        st.session_state.messages
+    ):
 
         with st.chat_message(
             msg["role"]
@@ -332,6 +334,10 @@ def render_guest_chat():
                     result.get(
                         "sources",
                         []
+                    ),
+
+                    key_prefix=(
+                        f"message_{message_index}"
                     )
                 )
 
@@ -660,10 +666,6 @@ def render_services_chat():
                     )
                 }
 
-                # IMPORTANT:
-                # Rerun dashboard so appointment
-                # changes from Booked -> Cancelled
-
                 st.rerun()
 
                 return
@@ -740,7 +742,9 @@ def render_services_chat():
     # Display Previous Messages
     # =====================================================
 
-    for msg in st.session_state.messages:
+    for message_index, msg in enumerate(
+        st.session_state.messages
+    ):
 
         with st.chat_message(
             msg["role"]
@@ -765,6 +769,10 @@ def render_services_chat():
                     result.get(
                         "sources",
                         []
+                    ),
+
+                    key_prefix=(
+                        f"message_{message_index}"
                     )
                 )
 
@@ -875,6 +883,10 @@ def render_services_chat():
                 result.get(
                     "sources",
                     []
+                ),
+
+                key_prefix=(
+                    f"message_{len(st.session_state.messages)}"
                 )
             )
 
@@ -978,7 +990,8 @@ def render_sources(
 def render_execution(
     execution,
     default_answer,
-    sources=None
+    sources=None,
+    key_prefix=""
 ):
 
     action = execution.get(
@@ -991,13 +1004,18 @@ def render_execution(
 
     if action == "VIEW_APPOINTMENTS":
 
-        for appt in execution.get(
-            "appointments",
-            []
+        for appointment_index, appt in enumerate(
+            execution.get(
+                "appointments",
+                []
+            )
         ):
 
             appointment_card(
-                appt
+                appt,
+                key_prefix=(
+                    f"{key_prefix}_appointment_{appointment_index}"
+                )
             )
 
         return
@@ -1246,7 +1264,8 @@ def render_execution(
         if appointment:
 
             appointment_card(
-                appointment
+                appointment,
+                key_prefix=key_prefix
             )
 
             st.success(

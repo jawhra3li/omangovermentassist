@@ -1,17 +1,30 @@
-
 import streamlit as st
 
+
+# =====================================================
+# SET ACTION
+# =====================================================
 
 def _set_action(action):
     """
     Store the UI action and trigger a rerun.
     The action will be executed by chat.py.
     """
+
     st.session_state["ui_action"] = action
+
     st.rerun()
 
 
-def action_buttons(action_type, item_id):
+# =====================================================
+# ACTION BUTTONS
+# =====================================================
+
+def action_buttons(
+    action_type,
+    item_id,
+    key_prefix=""
+):
 
     # =====================================================
     # APPOINTMENT
@@ -29,7 +42,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "👁 View",
-                key=f"view_{action_type}_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"view_{action_type}_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -47,7 +65,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "❌ Cancel",
-                key=f"cancel_appointment_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"cancel_appointment_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -64,7 +87,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "🔄 Reschedule",
-                key=f"reschedule_appointment_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"reschedule_appointment_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -89,7 +117,12 @@ def action_buttons(action_type, item_id):
 
         if st.button(
             "👁 View",
-            key=f"view_{action_type}_{item_id}",
+
+            key=(
+                f"{key_prefix}_"
+                f"view_{action_type}_{item_id}"
+            ),
+
             use_container_width=True,
         ):
 
@@ -113,7 +146,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "🔄 Renew",
-                key=f"renew_business_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"renew_business_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -130,7 +168,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "🔄 Renew",
-                key=f"renew_permit_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"renew_permit_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -147,7 +190,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "📄 Details",
-                key=f"vehicle_details_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"vehicle_details_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -164,7 +212,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "📑 Title Deed",
-                key=f"title_deed_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"title_deed_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -181,7 +234,12 @@ def action_buttons(action_type, item_id):
 
             if st.button(
                 "📄 Download",
-                key=f"download_license_{item_id}",
+
+                key=(
+                    f"{key_prefix}_"
+                    f"download_license_{item_id}"
+                ),
+
                 use_container_width=True,
             ):
 
@@ -198,7 +256,12 @@ def action_buttons(action_type, item_id):
 
         if st.button(
             "📤 Share",
-            key=f"share_{action_type}_{item_id}",
+
+            key=(
+                f"{key_prefix}_"
+                f"share_{action_type}_{item_id}"
+            ),
+
             use_container_width=True,
         ):
 
