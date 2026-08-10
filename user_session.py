@@ -1,43 +1,51 @@
+
+
 """
 user_session.py
 
 Stores the logged-in citizen
-during the current session.
+during the current Streamlit session.
 """
+
+import streamlit as st
 
 
 class UserSession:
 
-    def __init__(self):
-
-        self.logged_in = False
-        self.citizen = None
+    LOGGED_IN_KEY = "user_logged_in"
+    CITIZEN_KEY = "logged_in_citizen"
 
     # =========================
 
     def login(self, citizen):
 
-        self.logged_in = True
-        self.citizen = citizen
+        st.session_state[self.LOGGED_IN_KEY] = True
+        st.session_state[self.CITIZEN_KEY] = citizen
 
     # =========================
 
     def logout(self):
 
-        self.logged_in = False
-        self.citizen = None
+        st.session_state[self.LOGGED_IN_KEY] = False
+        st.session_state[self.CITIZEN_KEY] = None
 
     # =========================
 
     def is_logged_in(self):
 
-        return self.logged_in
+        return st.session_state.get(
+            self.LOGGED_IN_KEY,
+            False
+        )
 
     # =========================
 
     def get_user(self):
 
-        return self.citizen
+        return st.session_state.get(
+            self.CITIZEN_KEY,
+            None
+        )
 
 
 session = UserSession()
