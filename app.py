@@ -1,6 +1,9 @@
 import streamlit as st
 
+from database.init_db import ensure_database
 from language import init_language
+
+ensure_database()
 from theme import apply_theme
 
 from ui.sidebar import render_sidebar

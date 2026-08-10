@@ -6,8 +6,10 @@ Search for a citizen using Civil ID.
 
 import sqlite3
 
+from database.init_db import get_db_path
 
-DATABASE = "database/government.db"
+
+DATABASE = get_db_path()
 
 
 class CitizenLookup:
