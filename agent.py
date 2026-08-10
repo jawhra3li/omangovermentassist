@@ -320,7 +320,7 @@ Collected Information:
         ):
             citizen = session.get_user()
 
-            status = action_executor.health_api.check_status(
+            status = action_executor.appointment_tool.check_status(
                 citizen["civil_id"]
             )
 
@@ -361,7 +361,7 @@ Collected Information:
     if session.is_logged_in():
         citizen = session.get_user()
 
-        status = action_executor.health_api.check_status(
+        status = action_executor.appointment_tool.check_status(
             citizen["civil_id"]
         )
 
@@ -369,7 +369,7 @@ Collected Information:
             status.get("success")
             and status.get("status") == "Approved"
         ):
-            action_executor.health_api.clear_status(
+            action_executor.appointment_tool.clear_status(
                 status["request_id"]
             )
 

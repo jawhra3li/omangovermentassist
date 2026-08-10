@@ -16,7 +16,6 @@ from tools.login_tool import login
 from user_session import session
 from tools.rop_tool import ROPTool
 from tools.transport_tool import TransportTool
-from tools.health_api import HealthAPI
 
 
 class ActionExecutor:
@@ -28,7 +27,6 @@ class ActionExecutor:
         self.housing_tool = HousingTool()
         self.rop_tool = ROPTool()
         self.transport_tool = TransportTool()
-        self.health_api = HealthAPI()
 
     # ==============================================
     # Execute
@@ -69,7 +67,7 @@ class ActionExecutor:
                 return {"type": "ERROR", "message": "Please login first."}
 
             citizen = session.get_user()
-            appointments = self.health_api.get_appointments(
+            appointments = self.appointment_tool.get_appointments(
                 citizen["civil_id"]
             )
 
@@ -152,13 +150,20 @@ class ActionExecutor:
             elif "السلطاني" in question:
                 hospital = "Royal Hospital"
 
-            appointment = self.health_api.book_appointment(
-                citizen["civil_id"],
+            appointment = self.appointment_tool.book(
+                citizen,
                 hospital,
-                "General Clinic"
+                "General Clinic",
             )
 
-            print("Appointment =", appointment)
+            if not appointment.get("success"):
+                return {
+                    "type": "ERROR",
+                    "message": appointment.get(
+                        "message",
+                        "Unable to book appointment.",
+                    ),
+                }
 
             return {
                 "type": "BOOK_APPOINTMENT",
@@ -198,7 +203,7 @@ class ActionExecutor:
             else:
                 appointment_id = int(appointment_id)
 
-            result = self.health_api.cancel_appointment(
+            result = self.appointment_tool.cancel(
                 appointment_id,
                 citizen["civil_id"]
             )
@@ -303,7 +308,7 @@ class ActionExecutor:
             # Send Change Request
             # ======================================
 
-            response = self.health_api.change_appointment(
+            response = self.appointment_tool.request_change(
                 appointment_id,
                 citizen["civil_id"]
             )

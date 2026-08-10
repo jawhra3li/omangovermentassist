@@ -8,7 +8,7 @@ from tools.business_tool import BusinessTool
 from tools.labour_tool import LabourTool
 from tools.housing_tool import HousingTool
 from tools.rop_tool import ROPTool
-from tools.health_api import HealthAPI
+from tools.appointment_tool import AppointmentTool
 
 
 # =========================================================
@@ -19,7 +19,7 @@ business_tool = BusinessTool()
 labour_tool = LabourTool()
 housing_tool = HousingTool()
 rop_tool = ROPTool()
-health_api = HealthAPI()
+appointment_tool = AppointmentTool()
 
 
 # =========================================================
@@ -58,7 +58,7 @@ def render_dashboard():
     # APPOINTMENT REQUEST STATUS
     # =====================================================
 
-    status = health_api.check_status(civil_id)
+    status = appointment_tool.check_status(civil_id)
 
     if (
         status.get("success")
@@ -79,7 +79,7 @@ def render_dashboard():
                 "approved by the Ministry of Health."
             )
 
-        health_api.clear_status(
+        appointment_tool.clear_status(
             status["request_id"]
         )
 
@@ -166,7 +166,7 @@ def render_dashboard():
     # GET SERVICES DATA
     # =====================================================
 
-    appointments = health_api.get_appointments(
+    appointments = appointment_tool.get_appointments(
         civil_id
     )
 
